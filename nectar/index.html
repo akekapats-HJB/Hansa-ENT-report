@@ -608,7 +608,7 @@
       if (!isForm) loadReports();
     }
 
-    // ย่อขนาดและประทับลายน้ำวันเวลาบนรูปภาพก่อนอัปโหลด
+// ย่อขนาดรูปเมื่อเลือกไฟล์ (ยังไม่ประทับลายน้ำ จนกว่าจะกดส่งเพื่อให้ได้ข้อมูลครบ)
     async function handlePhotos(event) {
       const files = Array.from(event.target.files || []);
       if (!files.length) return;
@@ -622,8 +622,8 @@
       const toProcess = files.slice(0, remain);
       for (const file of toProcess) {
         try {
-          const processed = await compressAndWatermark(file);
-          selectedPhotos.push(processed);
+          const resized = await resizePhoto(file);
+          selectedPhotos.push(resized);
         } catch (e) {
           console.error(e);
         }
@@ -632,7 +632,7 @@
       renderPreviews();
     }
 
-    function compressAndWatermark(file) {
+    function resizePhoto(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onerror = reject;
@@ -654,33 +654,133 @@
             const canvas = document.createElement('canvas');
             canvas.width = width;
             canvas.height = height;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, width, height);
+            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
 
-            // ลายน้ำวันที่/เวลา/ชื่อร้าน
-            const now = new Date();
-            const stamp = `${CONFIG.STORE_NAME} | ${now.toLocaleString('th-TH')}`;
-            const fontSize = Math.max(14, Math.round(width * 0.025));
-            ctx.font = `bold ${fontSize}px sans-serif`;
-            const pad = Math.round(fontSize * 0.6);
-            const textW = ctx.measureText(stamp).width;
-            ctx.fillStyle = 'rgba(0,0,0,0.55)';
-            ctx.fillRect(width - textW - pad * 2, height - fontSize - pad * 2, textW + pad * 2, fontSize + pad * 2);
-            ctx.fillStyle = '#ffffff';
-            ctx.fillText(stamp, width - textW - pad, height - pad - 2);
-
-            const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
-            const base64 = dataUrl.split(',')[1];
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
             resolve({
               name: `img_${Date.now()}_${Math.floor(Math.random() * 1000)}.jpg`,
               type: 'image/jpeg',
-              dataUrl,
-              base64
+              dataUrl
             });
           };
           img.src = reader.result;
         };
         reader.readAsDataURL(file);
+      });
+    }
+
+    // ตัดบรรทัดข้อความภาษาไทย/อังกฤษให้พอดีความกว้างรูป
+    function wrapText(ctx, text, maxWidth, maxLines) {
+      const words = String(text || '').replace(/\s+/g, ' ').trim();
+      if (!words) return [];
+      const lines = [];
+      let current = '';
+
+      for (let i = 0; i < words.length; i++) {
+        const ch = words[i];
+        const test = current + ch;
+        if (ctx.measureText(test).width > maxWidth && current.length > 0) {
+          lines.push(current);
+          current = ch === ' ' ? '' : ch;
+          if (lines.length === maxLines - 1) {
+            let rest = current + words.slice(i + 1);
+            while (ctx.measureText(rest + '...').width > maxWidth && rest.length > 0) {
+              rest = rest.slice(0, -1);
+            }
+            lines.push(rest + (words.slice(i + 1).length > 0 ? '...' : ''));
+            return lines;
+          }
+        } else {
+          current = test;
+        }
+      }
+      if (current) lines.push(current);
+      return lines;
+    }
+
+    // ประทับลายน้ำ: ชื่อร้าน, วันเวลา, ผู้รายงาน, แผนก, ประเภทงาน, โซน และรายละเอียดงาน
+    function applyWatermark(photo, info) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onerror = reject;
+        img.onload = () => {
+          const width = img.width;
+          const height = img.height;
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          const fontSize = Math.max(15, Math.round(width * 0.024));
+          const smallSize = Math.max(13, Math.round(fontSize * 0.88));
+          const padX = Math.round(fontSize * 0.9);
+          const padY = Math.round(fontSize * 0.7);
+          const lineGap = Math.round(fontSize * 0.35);
+          const accentBarW = Math.max(5, Math.round(width * 0.008));
+          const textMaxW = width - padX * 2 - accentBarW - 10;
+
+          const nowStr = new Date().toLocaleString('th-TH', {
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit'
+          });
+
+          const headerLine = `${CONFIG.STORE_NAME}  |  ${nowStr}`;
+          const reporterLine = `ผู้รายงาน: ${info.reporterName} (แผนก: ${info.dept})`;
+          const jobLine = `งาน: ${info.jobType}  |  โซน: ${info.zone}`;
+
+          ctx.font = `${smallSize}px "Noto Sans Thai", sans-serif`;
+          const detailLines = wrapText(ctx, `รายละเอียด: ${info.detail}`, textMaxW, 2);
+
+          const allLines = [
+            { text: headerLine, font: `bold ${fontSize}px "Noto Sans Thai", sans-serif`, size: fontSize, color: '#ffffff' },
+            { text: reporterLine, font: `${smallSize}px "Noto Sans Thai", sans-serif`, size: smallSize, color: '#e5e7eb' },
+            { text: jobLine, font: `bold ${smallSize}px "Noto Sans Thai", sans-serif`, size: smallSize, color: '#f3f4f6' },
+            ...detailLines.map(t => ({
+              text: t,
+              font: `${smallSize}px "Noto Sans Thai", sans-serif`,
+              size: smallSize,
+              color: '#d1d5db'
+            }))
+          ];
+
+          let boxH = padY * 2;
+          allLines.forEach((l, idx) => {
+            boxH += l.size + (idx < allLines.length - 1 ? lineGap : 0);
+          });
+
+          const startY = height - boxH;
+
+          // พื้นหลังแถบดำโปร่งแสงด้านล่างรูป
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+          ctx.fillRect(0, startY, width, boxH);
+
+          // แถบสีธีมร้านด้านซ้าย (ฟ้าสำหรับ Nectar / ทองสำหรับ Sally)
+          ctx.fillStyle = CONFIG.THEME === 'gold' ? '#d4af37' : '#38bdf8';
+          ctx.fillRect(0, startY, accentBarW, boxH);
+
+          // วาดข้อความทีละบรรทัด
+          ctx.textBaseline = 'top';
+          let y = startY + padY;
+          const x = accentBarW + padX;
+          allLines.forEach(l => {
+            ctx.font = l.font;
+            ctx.fillStyle = l.color;
+            ctx.fillText(l.text, x, y);
+            y += l.size + lineGap;
+          });
+
+          const watermarkedDataUrl = canvas.toDataURL('image/jpeg', 0.82);
+          resolve({
+            name: photo.name,
+            type: 'image/jpeg',
+            base64: watermarkedDataUrl.split(',')[1]
+          });
+        };
+        img.src = photo.dataUrl;
       });
     }
 
@@ -714,6 +814,50 @@
         showToast('กรุณากรอกข้อมูลที่มี * ให้ครบ', 'err');
         return;
       }
+
+      btn.disabled = true;
+      btn.textContent = selectedPhotos.length ? 'กำลังประทับลายน้ำและบันทึก...' : 'กำลังบันทึกรายงาน...';
+
+      try {
+        const reporterName = currentUser.nickname
+          ? `${currentUser.name} (${currentUser.nickname})`
+          : currentUser.name;
+
+        const stampedPhotos = await Promise.all(
+          selectedPhotos.map(p =>
+            applyWatermark(p, {
+              reporterName,
+              dept: currentUser.dept || '-',
+              jobType,
+              zone,
+              detail
+            })
+          )
+        );
+
+        const res = await callGas({
+          action: 'submitReport',
+          userId: lineProfile.userId,
+          jobType,
+          zone,
+          detail,
+          photos: stampedPhotos
+        });
+
+        if (!res.ok) throw new Error(res.message || 'บันทึกไม่สำเร็จ');
+
+        document.getElementById('report-form').reset();
+        selectedPhotos = [];
+        renderPreviews();
+        toggleFraudNotice();
+        showToast('บันทึกรายงานเรียบร้อยแล้ว!');
+      } catch (err) {
+        showToast(err.message || 'เกิดข้อผิดพลาดในการบันทึก', 'err');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'บันทึกรายงาน';
+      }
+    }
 
       btn.disabled = true;
       btn.textContent = 'กำลังบันทึกรายงาน...';
