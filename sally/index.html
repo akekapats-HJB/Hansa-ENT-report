@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ระบบส่งรายงานการทำงาน</title>
+  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --gold: #eab308;
+      --gold-dark: #ca8a04;
+      --border: #334155;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: 'Noto Sans Thai', sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px 14px 40px;
+    }
+    .container { max-width: 520px; margin: 0 auto; }
+    .header {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border: 1px solid var(--gold);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .header h1 { margin: 0; font-size: 18px; color: var(--gold); }
+    .header p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      padding: 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--gold);
+      color: #0f172a;
+      border-color: var(--gold);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      color: #e2e8f0;
+      margin: 12px 0 6px;
+      font-weight: 500;
+    }
+    label:first-child { margin-top: 0; }
+    input, select, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--gold); }
+    textarea { resize: vertical; min-height: 82px; }
+    .btn {
+      width: 100%;
+      padding: 13px;
+      margin-top: 16px;
+      border: none;
+      border-radius: 10px;
+      background: var(--gold);
+      color: #0f172a;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .preview-img {
+      width: 100%;
+      border-radius: 10px;
+      margin-top: 10px;
+      border: 1px solid var(--border);
+      display: none;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .kpi .num { font-size: 22px; font-weight: 700; color: var(--gold); }
+    .kpi .lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+    .item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .badge {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: #334155;
+      color: #fff;
+      white-space: nowrap;
+    }
+    .badge.done { background: rgba(34,197,94,0.2); color: #86efac; }
+    .badge.wait { background: rgba(245,158,11,0.2); color: #fcd34d; }
+    .badge.fraud { background: rgba(239,68,68,0.25); color: #fca5a5; }
+    .item a { color: var(--gold); text-decoration: none; font-weight: 600; }
+    .msg {
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      margin-bottom: 12px;
+      display: none;
+    }
+    .msg.error { display: block; background: rgba(239,68,68,0.18); border: 1px solid var(--danger); color: #fecaca; }
+    .msg.ok { display: block; background: rgba(34,197,94,0.18); border: 1px solid var(--ok); color: #bbf7d0; }
+    .hidden { display: none !important; }
+    .center { text-align: center; color: var(--muted); padding: 28px 10px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div>
+      <h1 id="outletTitle">ระบบส่งรายงาน</h1>
+      <p id="userSubtitle">กำลังเชื่อมต่อ LINE...</p>
+    </div>
+  </div>
+
+  <div id="alertBox" class="msg"></div>
+
+  <div id="loadingView" class="card center">กำลังโหลดข้อมูล...</div>
+
+  <!-- ลงทะเบียนครั้งแรก -->
+  <div id="registerView" class="card hidden">
+    <h3 style="margin:0 0 10px; color:var(--gold);">ลงทะเบียนพนักงานครั้งแรก</h3>
+    <label>เลือกรายชื่อพนักงานที่มีอยู่แล้ว</label>
+    <select id="regSelectStaff">
+      <option value="">-- เลือกชื่อของคุณ --</option>
+    </select>
+    <label>หรือพิมพ์ชื่อ-นามสกุล (กรณีไม่มีในรายการ)</label>
+    <input id="regName" type="text" placeholder="เช่น สมชาย ใจดี" />
+    <label>ชื่อเล่น</label>
+    <input id="regNickname" type="text" placeholder="เช่น ชาย" />
+    <label>แผนก</label>
+    <select id="regDept"></select>
+    <label>เบอร์โทร (ไม่บังคับ)</label>
+    <input id="regPhone" type="tel" placeholder="08xxxxxxxx" />
+    <button id="btnRegister" class="btn" onclick="submitRegister()">บันทึกและเริ่มใช้งาน</button>
+  </div>
+
+  <!-- แท็บสลับหน้า -->
+  <div id="navTabs" class="tabs hidden">
+    <button id="tabReport" class="tab-btn active" onclick="switchView('report')">ส่งรายงาน</button>
+    <button id="tabSummary" class="tab-btn" onclick="switchView('summary')">สรุปงาน</button>
+  </div>
+
+  <!-- หน้าส่งรายงาน -->
+  <div id="reportView" class="card hidden">
+    <label>วันที่</label>
+    <input id="repDate" type="date" />
+
+    <label>โซน / พื้นที่</label>
+    <select id="repZone"></select>
+
+    <label>จุดที่ซ่อม / เลขโต๊ะ / เลขห้อง (ถ้ามี)</label>
+    <input id="repLocation" type="text" placeholder="เช่น โต๊ะ V2, บาร์หน้า, ห้องน้ำชาย" />
+
+    <label>ประเภทงาน</label>
+    <select id="repJobType"></select>
+
+    <label>รายละเอียดงาน *</label>
+    <textarea id="repDetail" placeholder="ระบุรายละเอียดที่พบหรือดำเนินการ..."></textarea>
+
+    <label>สถานะงาน</label>
+    <select id="repStatus"></select>
+
+    <label>ค่าใช้จ่าย (บาท)</label>
+    <input id="repCost" type="number" min="0" step="0.01" value="0" />
+
+    <label>หมายเหตุ (ถ้ามี)</label>
+    <input id="repNote" type="text" placeholder="ข้อมูลเพิ่มเติม" />
+
+    <label>แนบรูปภาพ (ใส่ลายน้ำวันเวลาและชื่ออัตโนมัติ)</label>
+    <input id="repPhoto" type="file" accept="image/*" capture="environment" onchange="handlePhoto(event)" />
+    <img id="photoPreview" class="preview-img" alt="ตัวอย่างรูปภาพ" />
+
+    <button id="btnSubmit" class="btn" onclick="submitReport()">ส่งรายงาน</button>
+  </div>
+
+  <!-- หน้าสรุปงาน -->
+  <div id="summaryView" class="hidden">
+    <div class="kpi-grid">
+      <div class="kpi"><div class="num" id="kpiTotal">0</div><div class="lbl">งานทั้งหมด</div></div>
+      <div class="kpi"><div class="num" id="kpiDone">0</div><div class="lbl">เสร็จเรียบร้อย</div></div>
+      <div class="kpi"><div class="num" id="kpiPending">0</div><div class="lbl">รอดำเนินการ / รออะไหล่</div></div>
+      <div class="kpi"><div class="num" id="kpiCost">฿0</div><div class="lbl">ค่าใช้จ่ายรวม</div></div>
+    </div>
+    <div id="summaryList"></div>
+  </div>
+</div>
+
+<script>
+  // ====== ตั้งค่าเฉพาะร้าน (แก้แค่ 3 บรรทัดนี้) ======
+  const CONFIG = {
+    OUTLET_NAME: 'Sally Bar & Karaoke', // เปลี่ยนเป็น 'Sally Bar & Karaoke' สำหรับร้าน Sally
+    LIFF_ID:     '2013497073-uWjwuLRI',
+    API_URL:     'https://script.google.com/macros/s/AKfycbxKVeUVZo3-dRol7lGhSr6U5k1APWwqjTFtOJB1vpCLWx5q9CPS5-rXZynTtDuzCFP6/exec'
+  };
+  // ===============================================
+
+  let currentUser = null;
+  let formOptions = null;
+  let photoBase64 = '';
+  const initialPage = new URLSearchParams(window.location.search).get('page') || 'report';
+
+  function showAlert(text, type) {
+    const box = document.getElementById('alertBox');
+    box.className = 'msg ' + type;
+    box.textContent = text;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function clearAlert() {
+    const box = document.getElementById('alertBox');
+    box.className = 'msg';
+    box.textContent = '';
+  }
+
+  function formatThaiDate(iso) {
+    if (!iso) return '';
+    const [y, m, d] = iso.split('-');
+    return `${d}/${m}/${y}`;
+  }
+
+  async function callApi(payload) {
+    const res = await fetch(CONFIG.API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    return await res.json();
+  }
+
+  function fillSelect(id, items, placeholder) {
+    const el = document.getElementById(id);
+    el.innerHTML = '';
+    if (placeholder) {
+      const opt = document.createElement('option');
+      opt.value = '';
+      opt.textContent = placeholder;
+      el.appendChild(opt);
+    }
+    (items || []).forEach(v => {
+      const opt = document.createElement('option');
+      opt.value = v;
+      opt.textContent = v;
+      el.appendChild(opt);
+    });
+  }
+
+  async function initApp() {
+    document.getElementById('outletTitle').textContent = CONFIG.OUTLET_NAME;
+    document.getElementById('repDate').value = new Date().toISOString().split('T')[0];
+
+    try {
+      await liff.init({ liffId: CONFIG.LIFF_ID });
+      if (!liff.isLoggedIn()) {
+        liff.login();
+        return;
+      }
+      const profile = await liff.getProfile();
+      const userId = profile.userId;
+
+      const data = await callApi({ action: 'getInit', userId });
+      document.getElementById('loadingView').classList.add('hidden');
+
+      if (!data.ok) {
+        showAlert(data.error || 'ไม่สามารถโหลดข้อมูลได้', 'error');
+        return;
+      }
+
+      formOptions = data.options || {};
+      if (!data.registered) {
+        document.getElementById('userSubtitle').textContent = 'ยังไม่ได้ลงทะเบียน';
+        setupRegisterForm(data.unlinkedStaff || [], formOptions.depts || []);
+        document.getElementById('registerView').classList.remove('hidden');
+        return;
+      }
+
+      currentUser = data.user;
+      document.getElementById('userSubtitle').textContent =
+        `${currentUser.name} (${currentUser.dept} • ${currentUser.role})`;
+
+      setupReportForm();
+      document.getElementById('navTabs').classList.remove('hidden');
+      switchView(initialPage === 'summary' ? 'summary' : 'report');
+    } catch (err) {
+      document.getElementById('loadingView').classList.add('hidden');
+      showAlert('เกิดข้อผิดพลาด: ' + err.message, 'error');
+    }
+  }
+
+  function setupRegisterForm(unlinked, depts) {
+    const sel = document.getElementById('regSelectStaff');
+    sel.innerHTML = '<option value="">-- เลือกชื่อของคุณ (ถ้ามี) --</option>';
+    unlinked.forEach(s => {
+      const opt = document.createElement('option');
+      opt.value = JSON.stringify(s);
+      opt.textContent = `${s.name}${s.nickname ? ' (' + s.nickname + ')' : ''} - ${s.dept}`;
+      sel.appendChild(opt);
+    });
+    fillSelect('regDept', depts);
+
+    sel.onchange = () => {
+      if (!sel.value) return;
+      const s = JSON.parse(sel.value);
+      document.getElementById('regName').value = s.name || '';
+      document.getElementById('regNickname').value = s.nickname || '';
+      document.getElementById('regDept').value = s.dept || (depts[0] || '');
+    };
+  }
+
+  async function submitRegister() {
+    clearAlert();
+    const name = document.getElementById('regName').value.trim();
+    const nickname = document.getElementById('regNickname').value.trim();
+    const dept = document.getElementById('regDept').value;
+    const phone = document.getElementById('regPhone').value.trim();
+
+    if (!name) {
+      showAlert('กรุณาเลือกหรือกรอกชื่อพนักงาน', 'error');
+      return;
+    }
+
+    const btn = document.getElementById('btnRegister');
+    btn.disabled = true;
+    btn.textContent = 'กำลังบันทึก...';
+
+    try {
+      const profile = await liff.getProfile();
+      const res = await callApi({
+        action: 'register',
+        userId: profile.userId,
+        name, nickname, dept, phone
+      });
+      if (!res.ok) {
+        showAlert(res.error || 'ลงทะเบียนไม่สำเร็จ', 'error');
+        btn.disabled = false;
+        btn.textContent = 'บันทึกและเริ่มใช้งาน';
+        return;
+      }
+      location.reload();
+    } catch (err) {
+      showAlert('เกิดข้อผิดพลาด: ' + err.message, 'error');
+      btn.disabled = false;
+      btn.textContent = 'บันทึกและเริ่มใช้งาน';
+    }
+  }
+
+  function setupReportForm() {
+    fillSelect('repZone', formOptions.zones || []);
+    const deptJobs = (formOptions.deptJobs && formOptions.deptJobs[currentUser.dept]) || formOptions.jobTypes || [];
+    fillSelect('repJobType', deptJobs);
+    fillSelect('repStatus', formOptions.statuses || ['เสร็จเรียบร้อย', 'รอดำเนินการต่อ', 'รออะไหล่']);
+  }
+
+  function switchView(page) {
+    clearAlert();
+    const isSummary = page === 'summary';
+    document.getElementById('tabReport').classList.toggle('active', !isSummary);
+    document.getElementById('tabSummary').classList.toggle('active', isSummary);
+    document.getElementById('reportView').classList.toggle('hidden', isSummary);
+    document.getElementById('summaryView').classList.toggle('hidden', !isSummary);
+    if (isSummary) loadSummary();
+  }
+
+  // ย่อขนาดและใส่ลายน้ำข้อมูลรายงานบนรูปภาพอัตโนมัติ
+  function handlePhoto(e) {
+    const file = e.target.files[0];
+    if (!file) { photoBase64 = ''; return; }
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 1280;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+        // วาดแถบลายน้ำด้านล่างรูป
+        const barH = Math.max(58, Math.round(canvas.height * 0.08));
+        ctx.fillStyle = 'rgba(0,0,0,0.62)';
+        ctx.fillRect(0, canvas.height - barH, canvas.width, barH);
+        const fontSize = Math.max(16, Math.round(barH * 0.30));
+        ctx.font = `600 ${fontSize}px sans-serif`;
+        ctx.fillStyle = '#fde047';
+        const line1 = `${CONFIG.OUTLET_NAME} | ${currentUser.name} (${currentUser.dept})`;
+        const nowStr = new Date().toLocaleString('th-TH');
+        const zoneStr = document.getElementById('repZone').value || '-';
+        const line2 = `${nowStr} | ${zoneStr} | ${document.getElementById('repJobType').value || '-'}`;
+        ctx.fillText(line1, 14, canvas.height - barH + fontSize + 6);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(line2, 14, canvas.height - 10);
+
+        photoBase64 = canvas.toDataURL('image/jpeg', 0.8);
+        const prev = document.getElementById('photoPreview');
+        prev.src = photoBase64;
+        prev.style.display = 'block';
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function submitReport() {
+    clearAlert();
+    const detail = document.getElementById('repDetail').value.trim();
+    if (!detail) {
+      showAlert('กรุณากรอกรายละเอียดงาน', 'error');
+      return;
+    }
+
+    const btn = document.getElementById('btnSubmit');
+    btn.disabled = true;
+    btn.textContent = 'กำลังส่งรายงาน...';
+
+    try {
+      const res = await callApi({
+        action: 'saveReport',
+        userId: currentUser.userId,
+        date: formatThaiDate(document.getElementById('repDate').value),
+        zone: document.getElementById('repZone').value,
+        location: document.getElementById('repLocation').value.trim(),
+        jobType: document.getElementById('repJobType').value,
+        detail,
+        status: document.getElementById('repStatus').value,
+        cost: Number(document.getElementById('repCost').value || 0),
+        note: document.getElementById('repNote').value.trim(),
+        photoBase64
+      });
+
+      if (!res.ok) {
+        showAlert(res.error || 'บันทึกรายงานไม่สำเร็จ', 'error');
+      } else {
+        showAlert('ส่งรายงานเรียบร้อยแล้ว', 'ok');
+        document.getElementById('repLocation').value = '';
+        document.getElementById('repDetail').value = '';
+        document.getElementById('repCost').value = '0';
+        document.getElementById('repNote').value = '';
+        document.getElementById('repPhoto').value = '';
+        document.getElementById('photoPreview').style.display = 'none';
+        photoBase64 = '';
+      }
+    } catch (err) {
+      showAlert('เกิดข้อผิดพลาด: ' + err.message, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'ส่งรายงาน';
+    }
+  }
+
+  async function loadSummary() {
+    const list = document.getElementById('summaryList');
+    list.innerHTML = '<div class="card center">กำลังโหลดสรุปงาน...</div>';
+    try {
+      const res = await callApi({ action: 'getSummary', userId: currentUser.userId });
+      if (!res.ok) {
+        list.innerHTML = `<div class="card center">${res.error || 'โหลดข้อมูลไม่สำเร็จ'}</div>`;
+        return;
+      }
+      const s = res.summary;
+      document.getElementById('kpiTotal').textContent = s.total;
+      document.getElementById('kpiDone').textContent = s.done;
+      document.getElementById('kpiPending').textContent = s.pending + s.waitingParts;
+      document.getElementById('kpiCost').textContent = '฿' + Number(s.totalCost || 0).toLocaleString('th-TH');
+
+      if (!res.items || res.items.length === 0) {
+        list.innerHTML = '<div class="card center">ยังไม่มีรายการรายงาน</div>';
+        return;
+      }
+
+      list.innerHTML = res.items.map(it => {
+        const isFraud = it.jobType === 'แจ้งทุจริต';
+        const statusCls = it.status === 'เสร็จเรียบร้อย' ? 'done' : 'wait';
+        return `
+          <div class="item">
+            <div class="item-top">
+              <strong>${it.jobType}</strong>
+              <span class="badge ${isFraud ? 'fraud' : statusCls}">${isFraud ? 'แจ้งทุจริต' : it.status}</span>
+            </div>
+            <div style="color:var(--muted); margin-bottom:4px;">
+              ${it.date} • ${it.name} (${it.dept})
+            </div>
+            <div>โซน: ${it.zone}${it.location ? ' | จุด: ' + it.location : ''}</div>
+            <div style="margin:4px 0;">${it.detail}</div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+              <span style="color:var(--muted);">ค่าใช้จ่าย: ฿${Number(it.cost || 0).toLocaleString('th-TH')}</span>
+              ${it.photoUrl ? `<a href="${it.photoUrl}" target="_blank">ดูรูปภาพ</a>` : ''}
+            </div>
+          </div>`;
+      }).join('');
+    } catch (err) {
+      list.innerHTML = `<div class="card center">เกิดข้อผิดพลาด: ${err.message}</div>`;
+    }
+  }
+
+  window.onload = initApp;
+</script>
+</body>
+</html>
