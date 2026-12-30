@@ -3,44 +3,106 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ระบบส่งรายงานการทำงาน</title>
-  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <title>ระบบบันทึกการทำงาน</title>
+  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --card-2: #0b1220;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --gold: #eab308;
-      --gold-dark: #ca8a04;
-      --border: #334155;
-      --ok: #22c55e;
-      --warn: #f59e0b;
+      --bg: #0b0e14;
+      --card: #141923;
+      --card-2: #0f131b;
+      --border: #262e3d;
+      --text: #f3f6fc;
+      --muted: #93a1b8;
+      --accent: #38bdf8;       /* Nectar: ฟ้า | Sally: #d4af37 (สลับอัตโนมัติจาก CONFIG) */
+      --accent-dark: #0284c7;
+      --accent-text: #04121d;
+      --success: #22c55e;
       --danger: #ef4444;
+      --warning: #f59e0b;
     }
-    * { box-sizing: border-box; font-family: 'Noto Sans Thai', sans-serif; }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
+      padding: 0 0 32px;
       background: var(--bg);
       color: var(--text);
-      padding: 16px 14px 40px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Thai", Roboto, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
     }
-    .container { max-width: 520px; margin: 0 auto; }
+
+    .hidden { display: none !important; }
+
+    .container {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* Header */
     .header {
-      background: linear-gradient(135deg, #1e293b, #0f172a);
-      border: 1px solid var(--gold);
-      border-radius: 14px;
+      background: linear-gradient(135deg, #141923 0%, #0d1118 100%);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: 16px;
       padding: 16px;
       margin-bottom: 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
     }
-    .header h1 { margin: 0; font-size: 18px; color: var(--gold); }
-    .header p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+    .store-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      border-radius: 999px;
+      padding: 2px 10px;
+      margin-bottom: 8px;
+    }
+    .header h1 {
+      margin: 0 0 4px;
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .user-meta {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .user-meta b { color: var(--text); }
+
+    /* Cards */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    /* Loading */
+    .loading-wrap {
+      min-height: 70vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: var(--muted);
+    }
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-bottom: 14px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Tabs */
     .tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -48,514 +110,688 @@
       margin-bottom: 14px;
     }
     .tab-btn {
-      padding: 11px;
-      border-radius: 10px;
+      padding: 11px 12px;
+      border-radius: 12px;
       border: 1px solid var(--border);
       background: var(--card);
       color: var(--muted);
-      font-weight: 600;
       font-size: 14px;
+      font-weight: 600;
       cursor: pointer;
     }
     .tab-btn.active {
-      background: var(--gold);
-      color: #0f172a;
-      border-color: var(--gold);
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-text);
     }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
-      margin-bottom: 14px;
-    }
+
+    /* Form elements */
     label {
       display: block;
       font-size: 13px;
-      color: #e2e8f0;
+      font-weight: 600;
+      color: var(--muted);
       margin: 12px 0 6px;
-      font-weight: 500;
     }
     label:first-child { margin-top: 0; }
-    input, select, textarea {
+    select, textarea, input[type="text"] {
       width: 100%;
-      padding: 11px 12px;
-      border-radius: 10px;
+      padding: 12px;
+      border-radius: 12px;
       border: 1px solid var(--border);
       background: var(--card-2);
       color: var(--text);
       font-size: 15px;
+      font-family: inherit;
       outline: none;
     }
-    input:focus, select:focus, textarea:focus { border-color: var(--gold); }
-    textarea { resize: vertical; min-height: 82px; }
-    .btn {
+    select:focus, textarea:focus, input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+    textarea { min-height: 110px; resize: vertical; }
+
+    /* Photo upload */
+    .upload-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
       width: 100%;
-      padding: 13px;
-      margin-top: 16px;
-      border: none;
-      border-radius: 10px;
-      background: var(--gold);
-      color: #0f172a;
-      font-size: 16px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    .preview-img {
-      width: 100%;
-      border-radius: 10px;
-      margin-top: 10px;
-      border: 1px solid var(--border);
-      display: none;
-    }
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-    .kpi {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
       padding: 12px;
+      border-radius: 12px;
+      border: 1px dashed var(--accent);
+      background: rgba(56, 189, 248, 0.06);
+      color: var(--accent);
+      font-weight: 600;
+      cursor: pointer;
       text-align: center;
     }
-    .kpi .num { font-size: 22px; font-weight: 700; color: var(--gold); }
-    .kpi .lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
-    .item {
-      background: var(--card);
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .preview-item {
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      aspect-ratio: 1 / 1;
+      background: #000;
+    }
+    .preview-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .remove-photo {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(0, 0, 0, 0.75);
+      color: #fff;
+      font-size: 13px;
+      line-height: 22px;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    /* Buttons */
+    .btn {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 12px;
+      border: none;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 14px;
+      font-family: inherit;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-success { background: var(--success); color: #052e16; }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      margin-top: 10px;
+    }
+
+    /* Unregistered (LINE User ID) box */
+    .uid-box {
+      text-align: center;
+      margin-top: 28px;
+    }
+    .uid-box h2 {
+      margin: 6px 0 8px;
+      font-size: 20px;
+    }
+    .uid-desc {
+      margin: 0 0 18px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .field-caption {
+      text-align: left;
+      font-size: 12px;
+      color: var(--muted);
+      margin: 10px 0 5px;
+    }
+    .info-pill {
+      text-align: left;
+      padding: 11px 12px;
+      border-radius: 10px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      font-size: 14px;
+      color: var(--text);
+    }
+    .uid-input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--card-2);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      font-size: 13px;
+      font-family: monospace;
+      text-align: center;
+    }
+
+    /* History list */
+    .report-item {
+      background: var(--card-2);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 12px;
       margin-bottom: 10px;
-      font-size: 13px;
     }
-    .item-top {
+    .report-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
       margin-bottom: 6px;
     }
-    .badge {
-      padding: 3px 8px;
-      border-radius: 999px;
+    .report-type {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .report-date {
       font-size: 11px;
-      font-weight: 600;
-      background: #334155;
-      color: #fff;
+      color: var(--muted);
       white-space: nowrap;
     }
-    .badge.done { background: rgba(34,197,94,0.2); color: #86efac; }
-    .badge.wait { background: rgba(245,158,11,0.2); color: #fcd34d; }
-    .badge.fraud { background: rgba(239,68,68,0.25); color: #fca5a5; }
-    .item a { color: var(--gold); text-decoration: none; font-weight: 600; }
-    .msg {
-      padding: 12px;
-      border-radius: 10px;
+    .report-detail {
       font-size: 14px;
-      margin-bottom: 12px;
-      display: none;
+      margin: 6px 0;
+      white-space: pre-wrap;
+      word-break: break-word;
     }
-    .msg.error { display: block; background: rgba(239,68,68,0.18); border: 1px solid var(--danger); color: #fecaca; }
-    .msg.ok { display: block; background: rgba(34,197,94,0.18); border: 1px solid var(--ok); color: #bbf7d0; }
-    .hidden { display: none !important; }
-    .center { text-align: center; color: var(--muted); padding: 28px 10px; }
+    .report-meta {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .photo-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .photo-links a {
+      font-size: 12px;
+      color: var(--accent);
+      text-decoration: none;
+      border: 1px solid var(--border);
+      padding: 3px 9px;
+      border-radius: 8px;
+    }
+
+    /* Alert / Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%);
+      max-width: 90%;
+      background: #1f2937;
+      color: #fff;
+      border: 1px solid var(--border);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.45);
+      z-index: 999;
+    }
+    .toast.ok { border-color: var(--success); }
+    .toast.err { border-color: var(--danger); }
+
+    .note-fraud {
+      margin-top: 6px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fcd34d;
+      font-size: 12px;
+    }
   </style>
 </head>
 <body>
-<div class="container">
-  <div class="header">
-    <div>
-      <h1 id="outletTitle">ระบบส่งรายงาน</h1>
-      <p id="userSubtitle">กำลังเชื่อมต่อ LINE...</p>
+  <div class="container">
+
+    <!-- 1. หน้ากำลังโหลด -->
+    <div id="loading-view" class="loading-wrap">
+      <div class="spinner"></div>
+      <div id="loading-text">กำลังเชื่อมต่อระบบ...</div>
     </div>
-  </div>
 
-  <div id="alertBox" class="msg"></div>
+    <!-- 2. หน้าแจ้งเตือนครั้งแรก: แสดง LINE User ID พร้อมปุ่มคัดลอก -->
+    <div id="unregistered-view" class="card uid-box hidden">
+      <span class="store-badge" id="unreg-store-badge">SYSTEM</span>
+      <h2>ยังไม่ได้เปิดใช้งานบัญชี</h2>
+      <p class="uid-desc">
+        กรุณาคัดลอก <b>LINE User ID</b> ด้านล่างส่งให้ผู้ดูแลระบบเพื่อเพิ่มชื่อในระบบรายงาน
+      </p>
 
-  <div id="loadingView" class="card center">กำลังโหลดข้อมูล...</div>
+      <div class="field-caption">ชื่อ LINE ของคุณ</div>
+      <div class="info-pill" id="display-line-name">-</div>
 
-  <!-- ลงทะเบียนครั้งแรก -->
-  <div id="registerView" class="card hidden">
-    <h3 style="margin:0 0 10px; color:var(--gold);">ลงทะเบียนพนักงานครั้งแรก</h3>
-    <label>เลือกรายชื่อพนักงานที่มีอยู่แล้ว</label>
-    <select id="regSelectStaff">
-      <option value="">-- เลือกชื่อของคุณ --</option>
-    </select>
-    <label>หรือพิมพ์ชื่อ-นามสกุล (กรณีไม่มีในรายการ)</label>
-    <input id="regName" type="text" placeholder="เช่น สมชาย ใจดี" />
-    <label>ชื่อเล่น</label>
-    <input id="regNickname" type="text" placeholder="เช่น ชาย" />
-    <label>แผนก</label>
-    <select id="regDept"></select>
-    <label>เบอร์โทร (ไม่บังคับ)</label>
-    <input id="regPhone" type="tel" placeholder="08xxxxxxxx" />
-    <button id="btnRegister" class="btn" onclick="submitRegister()">บันทึกและเริ่มใช้งาน</button>
-  </div>
+      <div class="field-caption">LINE User ID</div>
+      <input type="text" id="line-user-id-box" class="uid-input" readonly value="" />
 
-  <!-- แท็บสลับหน้า -->
-  <div id="navTabs" class="tabs hidden">
-    <button id="tabReport" class="tab-btn active" onclick="switchView('report')">ส่งรายงาน</button>
-    <button id="tabSummary" class="tab-btn" onclick="switchView('summary')">สรุปงาน</button>
-  </div>
-
-  <!-- หน้าส่งรายงาน -->
-  <div id="reportView" class="card hidden">
-    <label>วันที่</label>
-    <input id="repDate" type="date" />
-
-    <label>โซน / พื้นที่</label>
-    <select id="repZone"></select>
-
-    <label>จุดที่ซ่อม / เลขโต๊ะ / เลขห้อง (ถ้ามี)</label>
-    <input id="repLocation" type="text" placeholder="เช่น โต๊ะ V2, บาร์หน้า, ห้องน้ำชาย" />
-
-    <label>ประเภทงาน</label>
-    <select id="repJobType"></select>
-
-    <label>รายละเอียดงาน *</label>
-    <textarea id="repDetail" placeholder="ระบุรายละเอียดที่พบหรือดำเนินการ..."></textarea>
-
-    <label>สถานะงาน</label>
-    <select id="repStatus"></select>
-
-    <label>ค่าใช้จ่าย (บาท)</label>
-    <input id="repCost" type="number" min="0" step="0.01" value="0" />
-
-    <label>หมายเหตุ (ถ้ามี)</label>
-    <input id="repNote" type="text" placeholder="ข้อมูลเพิ่มเติม" />
-
-    <label>แนบรูปภาพ (ใส่ลายน้ำวันเวลาและชื่ออัตโนมัติ)</label>
-    <input id="repPhoto" type="file" accept="image/*" capture="environment" onchange="handlePhoto(event)" />
-    <img id="photoPreview" class="preview-img" alt="ตัวอย่างรูปภาพ" />
-
-    <button id="btnSubmit" class="btn" onclick="submitReport()">ส่งรายงาน</button>
-  </div>
-
-  <!-- หน้าสรุปงาน -->
-  <div id="summaryView" class="hidden">
-    <div class="kpi-grid">
-      <div class="kpi"><div class="num" id="kpiTotal">0</div><div class="lbl">งานทั้งหมด</div></div>
-      <div class="kpi"><div class="num" id="kpiDone">0</div><div class="lbl">เสร็จเรียบร้อย</div></div>
-      <div class="kpi"><div class="num" id="kpiPending">0</div><div class="lbl">รอดำเนินการ / รออะไหล่</div></div>
-      <div class="kpi"><div class="num" id="kpiCost">฿0</div><div class="lbl">ค่าใช้จ่ายรวม</div></div>
+      <button type="button" id="copy-id-btn" class="btn btn-success" onclick="copyLineUserId()">
+        คัดลอก LINE User ID
+      </button>
+      <button type="button" class="btn btn-outline" onclick="location.reload()">
+        ตรวจสอบสิทธิ์อีกครั้ง
+      </button>
     </div>
-    <div id="summaryList"></div>
+
+    <!-- 3. หน้าหลักเมื่อยืนยันตัวตนผ่านแล้ว -->
+    <div id="main-view" class="hidden">
+      <div class="header">
+        <span class="store-badge" id="store-badge">SYSTEM</span>
+        <h1 id="store-title">ระบบบันทึกการทำงาน</h1>
+        <div class="user-meta">
+          <b id="user-name">-</b> · แผนก: <b id="user-dept">-</b> · สิทธิ์: <b id="user-role">-</b>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button type="button" id="tab-form" class="tab-btn active" onclick="switchTab('form')">ส่งรายงาน</button>
+        <button type="button" id="tab-history" class="tab-btn" onclick="switchTab('history')">ประวัติรายงาน</button>
+      </div>
+
+      <!-- แท็บส่งรายงาน -->
+      <div id="form-view" class="card">
+        <form id="report-form" onsubmit="handleSubmit(event)">
+          <label for="job-type">ประเภทงาน *</label>
+          <select id="job-type" required onchange="toggleFraudNotice()">
+            <option value="">-- เลือกประเภทงาน --</option>
+          </select>
+          <div id="fraud-notice" class="note-fraud hidden">
+            รายงานหัวข้อ <b>แจ้งทุจริต</b> จะถูกเก็บเป็นความลับ เห็นได้เฉพาะผู้บริหารเท่านั้น
+          </div>
+
+          <label for="zone">โซน / พื้นที่ *</label>
+          <select id="zone" required>
+            <option value="">-- เลือกโซน / พื้นที่ --</option>
+          </select>
+
+          <label for="detail">รายละเอียดงาน / ปัญหาที่พบ *</label>
+          <textarea id="detail" required placeholder="พิมพ์รายละเอียดงานที่ทำ ปัญหาที่พบ หรือรายการเบิกของ..."></textarea>
+
+          <label>แนบรูปภาพ (สูงสุด 5 รูป)</label>
+          <input type="file" id="photo-input" accept="image/*" multiple class="hidden" onchange="handlePhotos(event)" />
+          <label for="photo-input" class="upload-btn">ถ่ายรูป / เลือกรูปจากเครื่อง</label>
+          <div id="preview-grid" class="preview-grid"></div>
+
+          <button type="submit" id="submit-btn" class="btn btn-primary">บันทึกรายงาน</button>
+        </form>
+      </div>
+
+      <!-- แท็บประวัติรายงาน -->
+      <div id="history-view" class="card hidden">
+        <button type="button" class="btn btn-outline" style="margin-top:0;margin-bottom:12px;" onclick="loadReports()">
+          รีเฟรชรายการล่าสุด
+        </button>
+        <div id="reports-list">กำลังโหลดประวัติ...</div>
+      </div>
+    </div>
+
+    <!-- 4. หน้า Error -->
+    <div id="error-view" class="card hidden" style="margin-top:28px;text-align:center;">
+      <h2 style="margin-top:0;color:#ef4444;">เกิดข้อผิดพลาด</h2>
+      <p id="error-message" style="color:var(--muted);font-size:14px;"></p>
+      <button type="button" class="btn btn-outline" onclick="location.reload()">ลองใหม่อีกครั้ง</button>
+    </div>
+
   </div>
-</div>
 
-<script>
-  // ====== ตั้งค่าเฉพาะร้าน (แก้แค่ 3 บรรทัดนี้) ======
-  const CONFIG = {
-    OUTLET_NAME: 'Nectar Pub', // เปลี่ยนเป็น 'Sally Bar & Karaoke' สำหรับร้าน Sally
-    LIFF_ID:     '2013497073-zxzartZO',
-    API_URL:     'https://script.google.com/macros/s/AKfycbzQG475ZloSmTdA6dq-uy5m8tMNaHwfCNWKLo4hQ1Z5hoK0AX1IeR-IlVmEdcatZyVtAQ/exec'
-  };
-  // ===============================================
+  <div id="toast" class="toast hidden"></div>
 
-  let currentUser = null;
-  let formOptions = null;
-  let photoBase64 = '';
-  const initialPage = new URLSearchParams(window.location.search).get('page') || 'report';
-
-  function showAlert(text, type) {
-    const box = document.getElementById('alertBox');
-    box.className = 'msg ' + type;
-    box.textContent = text;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  function clearAlert() {
-    const box = document.getElementById('alertBox');
-    box.className = 'msg';
-    box.textContent = '';
-  }
-
-  function formatThaiDate(iso) {
-    if (!iso) return '';
-    const [y, m, d] = iso.split('-');
-    return `${d}/${m}/${y}`;
-  }
-
-  async function callApi(payload) {
-    const res = await fetch(CONFIG.API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payload)
-    });
-    return await res.json();
-  }
-
-  function fillSelect(id, items, placeholder) {
-    const el = document.getElementById(id);
-    el.innerHTML = '';
-    if (placeholder) {
-      const opt = document.createElement('option');
-      opt.value = '';
-      opt.textContent = placeholder;
-      el.appendChild(opt);
-    }
-    (items || []).forEach(v => {
-      const opt = document.createElement('option');
-      opt.value = v;
-      opt.textContent = v;
-      el.appendChild(opt);
-    });
-  }
-
-  async function initApp() {
-    document.getElementById('outletTitle').textContent = CONFIG.OUTLET_NAME;
-    document.getElementById('repDate').value = new Date().toISOString().split('T')[0];
-
-    try {
-      await liff.init({ liffId: CONFIG.LIFF_ID });
-      if (!liff.isLoggedIn()) {
-        liff.login();
-        return;
-      }
-      const profile = await liff.getProfile();
-      const userId = profile.userId;
-
-      const data = await callApi({ action: 'getInit', userId });
-      document.getElementById('loadingView').classList.add('hidden');
-
-      if (!data.ok) {
-        showAlert(data.error || 'ไม่สามารถโหลดข้อมูลได้', 'error');
-        return;
-      }
-
-      formOptions = data.options || {};
-      if (!data.registered) {
-        document.getElementById('userSubtitle').textContent = 'ยังไม่ได้ลงทะเบียน';
-        setupRegisterForm(data.unlinkedStaff || [], formOptions.depts || []);
-        document.getElementById('registerView').classList.remove('hidden');
-        return;
-      }
-
-      currentUser = data.user;
-      document.getElementById('userSubtitle').textContent =
-        `${currentUser.name} (${currentUser.dept} • ${currentUser.role})`;
-
-      setupReportForm();
-      document.getElementById('navTabs').classList.remove('hidden');
-      switchView(initialPage === 'summary' ? 'summary' : 'report');
-    } catch (err) {
-      document.getElementById('loadingView').classList.add('hidden');
-      showAlert('เกิดข้อผิดพลาด: ' + err.message, 'error');
-    }
-  }
-
-  function setupRegisterForm(unlinked, depts) {
-    const sel = document.getElementById('regSelectStaff');
-    sel.innerHTML = '<option value="">-- เลือกชื่อของคุณ (ถ้ามี) --</option>';
-    unlinked.forEach(s => {
-      const opt = document.createElement('option');
-      opt.value = JSON.stringify(s);
-      opt.textContent = `${s.name}${s.nickname ? ' (' + s.nickname + ')' : ''} - ${s.dept}`;
-      sel.appendChild(opt);
-    });
-    fillSelect('regDept', depts);
-
-    sel.onchange = () => {
-      if (!sel.value) return;
-      const s = JSON.parse(sel.value);
-      document.getElementById('regName').value = s.name || '';
-      document.getElementById('regNickname').value = s.nickname || '';
-      document.getElementById('regDept').value = s.dept || (depts[0] || '');
+  <script>
+    // =================================================================
+    // แก้ไขค่า 4 บรรทัดนี้ให้ตรงกับแต่ละสาขา (nectar/ หรือ sally/)
+    // =================================================================
+    const CONFIG = {
+      STORE_NAME: 'NECTAR PUB',                  // หรือ 'Sally Bar & Karaoke'
+      THEME: 'blue',                             // 'blue' = Nectar (ฟ้า) | 'gold' = Sally (ทอง)
+      LIFF_ID: '2013497073-zxzartZO',              // ใส่ LIFF ID จาก LINE Developers Console
+      GAS_URL: 'https://script.google.com/macros/s/AKfycbzQG475ZloSmTdA6dq-uy5m8tMNaHwfCNWKLo4hQ1Z5hoK0AX1IeR-IlVmEdcatZyVtAQ/exec',   // ใส่ URL Web App (ลงท้ายด้วย /exec)
+      MAX_PHOTOS: 5
     };
-  }
+    // =================================================================
 
-  async function submitRegister() {
-    clearAlert();
-    const name = document.getElementById('regName').value.trim();
-    const nickname = document.getElementById('regNickname').value.trim();
-    const dept = document.getElementById('regDept').value;
-    const phone = document.getElementById('regPhone').value.trim();
+    let lineProfile = null;
+    let currentUser = null;
+    let selectedPhotos = []; // [{ name, type, base64 }]
 
-    if (!name) {
-      showAlert('กรุณาเลือกหรือกรอกชื่อพนักงาน', 'error');
-      return;
-    }
-
-    const btn = document.getElementById('btnRegister');
-    btn.disabled = true;
-    btn.textContent = 'กำลังบันทึก...';
-
-    try {
-      const profile = await liff.getProfile();
-      const res = await callApi({
-        action: 'register',
-        userId: profile.userId,
-        name, nickname, dept, phone
-      });
-      if (!res.ok) {
-        showAlert(res.error || 'ลงทะเบียนไม่สำเร็จ', 'error');
-        btn.disabled = false;
-        btn.textContent = 'บันทึกและเริ่มใช้งาน';
-        return;
-      }
-      location.reload();
-    } catch (err) {
-      showAlert('เกิดข้อผิดพลาด: ' + err.message, 'error');
-      btn.disabled = false;
-      btn.textContent = 'บันทึกและเริ่มใช้งาน';
-    }
-  }
-
-  function setupReportForm() {
-    fillSelect('repZone', formOptions.zones || []);
-    const deptJobs = (formOptions.deptJobs && formOptions.deptJobs[currentUser.dept]) || formOptions.jobTypes || [];
-    fillSelect('repJobType', deptJobs);
-    fillSelect('repStatus', formOptions.statuses || ['เสร็จเรียบร้อย', 'รอดำเนินการต่อ', 'รออะไหล่']);
-  }
-
-  function switchView(page) {
-    clearAlert();
-    const isSummary = page === 'summary';
-    document.getElementById('tabReport').classList.toggle('active', !isSummary);
-    document.getElementById('tabSummary').classList.toggle('active', isSummary);
-    document.getElementById('reportView').classList.toggle('hidden', isSummary);
-    document.getElementById('summaryView').classList.toggle('hidden', !isSummary);
-    if (isSummary) loadSummary();
-  }
-
-  // ย่อขนาดและใส่ลายน้ำข้อมูลรายงานบนรูปภาพอัตโนมัติ
-  function handlePhoto(e) {
-    const file = e.target.files[0];
-    if (!file) { photoBase64 = ''; return; }
-    const reader = new FileReader();
-    reader.onload = ev => {
-      const img = new Image();
-      img.onload = () => {
-        const maxW = 1280;
-        const scale = img.width > maxW ? maxW / img.width : 1;
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-        // วาดแถบลายน้ำด้านล่างรูป
-        const barH = Math.max(58, Math.round(canvas.height * 0.08));
-        ctx.fillStyle = 'rgba(0,0,0,0.62)';
-        ctx.fillRect(0, canvas.height - barH, canvas.width, barH);
-        const fontSize = Math.max(16, Math.round(barH * 0.30));
-        ctx.font = `600 ${fontSize}px sans-serif`;
-        ctx.fillStyle = '#fde047';
-        const line1 = `${CONFIG.OUTLET_NAME} | ${currentUser.name} (${currentUser.dept})`;
-        const nowStr = new Date().toLocaleString('th-TH');
-        const zoneStr = document.getElementById('repZone').value || '-';
-        const line2 = `${nowStr} | ${zoneStr} | ${document.getElementById('repJobType').value || '-'}`;
-        ctx.fillText(line1, 14, canvas.height - barH + fontSize + 6);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillText(line2, 14, canvas.height - 10);
-
-        photoBase64 = canvas.toDataURL('image/jpeg', 0.8);
-        const prev = document.getElementById('photoPreview');
-        prev.src = photoBase64;
-        prev.style.display = 'block';
-      };
-      img.src = ev.target.result;
-    };
-    reader.readAsDataURL(file);
-  }
-
-  async function submitReport() {
-    clearAlert();
-    const detail = document.getElementById('repDetail').value.trim();
-    if (!detail) {
-      showAlert('กรุณากรอกรายละเอียดงาน', 'error');
-      return;
-    }
-
-    const btn = document.getElementById('btnSubmit');
-    btn.disabled = true;
-    btn.textContent = 'กำลังส่งรายงาน...';
-
-    try {
-      const res = await callApi({
-        action: 'saveReport',
-        userId: currentUser.userId,
-        date: formatThaiDate(document.getElementById('repDate').value),
-        zone: document.getElementById('repZone').value,
-        location: document.getElementById('repLocation').value.trim(),
-        jobType: document.getElementById('repJobType').value,
-        detail,
-        status: document.getElementById('repStatus').value,
-        cost: Number(document.getElementById('repCost').value || 0),
-        note: document.getElementById('repNote').value.trim(),
-        photoBase64
-      });
-
-      if (!res.ok) {
-        showAlert(res.error || 'บันทึกรายงานไม่สำเร็จ', 'error');
+    // ตั้งค่าสีธีมตามสาขา
+    (function applyTheme() {
+      const root = document.documentElement;
+      if (CONFIG.THEME === 'gold') {
+        root.style.setProperty('--accent', '#d4af37');
+        root.style.setProperty('--accent-dark', '#a67c00');
+        root.style.setProperty('--accent-text', '#1a1400');
       } else {
-        showAlert('ส่งรายงานเรียบร้อยแล้ว', 'ok');
-        document.getElementById('repLocation').value = '';
-        document.getElementById('repDetail').value = '';
-        document.getElementById('repCost').value = '0';
-        document.getElementById('repNote').value = '';
-        document.getElementById('repPhoto').value = '';
-        document.getElementById('photoPreview').style.display = 'none';
-        photoBase64 = '';
+        root.style.setProperty('--accent', '#38bdf8');
+        root.style.setProperty('--accent-dark', '#0284c7');
+        root.style.setProperty('--accent-text', '#04121d');
       }
-    } catch (err) {
-      showAlert('เกิดข้อผิดพลาด: ' + err.message, 'error');
-    } finally {
-      btn.disabled = false;
-      btn.textContent = 'ส่งรายงาน';
-    }
-  }
+      document.title = `ระบบบันทึกการทำงาน - ${CONFIG.STORE_NAME}`;
+      document.getElementById('store-badge').textContent = CONFIG.STORE_NAME;
+      document.getElementById('unreg-store-badge').textContent = CONFIG.STORE_NAME;
+      document.getElementById('store-title').textContent = `รายงาน ${CONFIG.STORE_NAME}`;
+    })();
 
-  async function loadSummary() {
-    const list = document.getElementById('summaryList');
-    list.innerHTML = '<div class="card center">กำลังโหลดสรุปงาน...</div>';
-    try {
-      const res = await callApi({ action: 'getSummary', userId: currentUser.userId });
-      if (!res.ok) {
-        list.innerHTML = `<div class="card center">${res.error || 'โหลดข้อมูลไม่สำเร็จ'}</div>`;
+    function showView(viewId) {
+      ['loading-view', 'unregistered-view', 'main-view', 'error-view'].forEach(id => {
+        document.getElementById(id).classList.toggle('hidden', id !== viewId);
+      });
+    }
+
+    function showToast(msg, type = 'ok') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = `toast ${type}`;
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function showError(msg) {
+      document.getElementById('error-message').textContent = msg;
+      showView('error-view');
+    }
+
+    async function callGas(payload) {
+      const res = await fetch(CONFIG.GAS_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error(`เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ (${res.status})`);
+      return await res.json();
+    }
+
+    // เริ่มต้น LIFF
+    async function initApp() {
+      try {
+        document.getElementById('loading-text').textContent = 'กำลังยืนยันตัวตนผ่าน LINE...';
+        await liff.init({ liffId: CONFIG.LIFF_ID });
+
+        if (!liff.isLoggedIn()) {
+          liff.login();
+          return;
+        }
+
+        lineProfile = await liff.getProfile();
+        document.getElementById('loading-text').textContent = 'กำลังตรวจสอบสิทธิ์พนักงาน...';
+
+        const data = await callGas({
+          action: 'getInitData',
+          userId: lineProfile.userId,
+          displayName: lineProfile.displayName
+        });
+
+        // ถ้ายังไม่มี User ID ในชีตรายชื่อพนักงาน -> แสดงหน้า LINE User ID ทันที
+        if (!data || !data.registered || !data.user) {
+          showUnregisteredView(lineProfile);
+          return;
+        }
+
+        currentUser = data.user;
+        document.getElementById('user-name').textContent = currentUser.nickname
+          ? `${currentUser.name} (${currentUser.nickname})`
+          : currentUser.name;
+        document.getElementById('user-dept').textContent = currentUser.dept || '-';
+        document.getElementById('user-role').textContent = currentUser.role || 'พนักงาน';
+
+        populateSelect('job-type', data.jobTypes || [], '-- เลือกประเภทงาน --');
+        populateSelect('zone', data.zones || [], '-- เลือกโซน / พื้นที่ --');
+
+        showView('main-view');
+      } catch (err) {
+        console.error(err);
+        // กรณีตรวจสอบ backend ไม่ได้แต่ได้ LINE Profile แล้ว ให้โชว์ error ชัดเจน
+        showError(err.message || 'ไม่สามารถโหลดข้อมูลระบบได้');
+      }
+    }
+
+    function showUnregisteredView(profile) {
+      document.getElementById('display-line-name').textContent = profile.displayName || '-';
+      document.getElementById('line-user-id-box').value = profile.userId || '';
+      showView('unregistered-view');
+    }
+
+    function copyLineUserId() {
+      const input = document.getElementById('line-user-id-box');
+      const btn = document.getElementById('copy-id-btn');
+      const userId = input.value;
+      if (!userId) return;
+
+      const done = () => {
+        btn.textContent = 'คัดลอกแล้ว!';
+        showToast('คัดลอก LINE User ID แล้ว');
+        setTimeout(() => { btn.textContent = 'คัดลอก LINE User ID'; }, 2000);
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(userId).then(done).catch(() => fallbackCopy(input, done));
+      } else {
+        fallbackCopy(input, done);
+      }
+    }
+
+    function fallbackCopy(input, onDone) {
+      input.select();
+      input.setSelectionRange(0, 99999);
+      document.execCommand('copy');
+      onDone();
+    }
+
+    function populateSelect(id, items, placeholder) {
+      const sel = document.getElementById(id);
+      sel.innerHTML = `<option value="">${placeholder}</option>`;
+      items.forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item;
+        opt.textContent = item;
+        sel.appendChild(opt);
+      });
+    }
+
+    function toggleFraudNotice() {
+      const val = document.getElementById('job-type').value;
+      document.getElementById('fraud-notice').classList.toggle('hidden', !val.includes('แจ้งทุจริต'));
+    }
+
+    function switchTab(tab) {
+      const isForm = tab === 'form';
+      document.getElementById('tab-form').classList.toggle('active', isForm);
+      document.getElementById('tab-history').classList.toggle('active', !isForm);
+      document.getElementById('form-view').classList.toggle('hidden', !isForm);
+      document.getElementById('history-view').classList.toggle('hidden', isForm);
+      if (!isForm) loadReports();
+    }
+
+    // ย่อขนาดและประทับลายน้ำวันเวลาบนรูปภาพก่อนอัปโหลด
+    async function handlePhotos(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+
+      const remain = CONFIG.MAX_PHOTOS - selectedPhotos.length;
+      if (remain <= 0) {
+        showToast(`แนบได้สูงสุด ${CONFIG.MAX_PHOTOS} รูป`, 'err');
         return;
       }
-      const s = res.summary;
-      document.getElementById('kpiTotal').textContent = s.total;
-      document.getElementById('kpiDone').textContent = s.done;
-      document.getElementById('kpiPending').textContent = s.pending + s.waitingParts;
-      document.getElementById('kpiCost').textContent = '฿' + Number(s.totalCost || 0).toLocaleString('th-TH');
 
-      if (!res.items || res.items.length === 0) {
-        list.innerHTML = '<div class="card center">ยังไม่มีรายการรายงาน</div>';
+      const toProcess = files.slice(0, remain);
+      for (const file of toProcess) {
+        try {
+          const processed = await compressAndWatermark(file);
+          selectedPhotos.push(processed);
+        } catch (e) {
+          console.error(e);
+        }
+      }
+      event.target.value = '';
+      renderPreviews();
+    }
+
+    function compressAndWatermark(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = reject;
+          img.onload = () => {
+            const maxDim = 1280;
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+
+            // ลายน้ำวันที่/เวลา/ชื่อร้าน
+            const now = new Date();
+            const stamp = `${CONFIG.STORE_NAME} | ${now.toLocaleString('th-TH')}`;
+            const fontSize = Math.max(14, Math.round(width * 0.025));
+            ctx.font = `bold ${fontSize}px sans-serif`;
+            const pad = Math.round(fontSize * 0.6);
+            const textW = ctx.measureText(stamp).width;
+            ctx.fillStyle = 'rgba(0,0,0,0.55)';
+            ctx.fillRect(width - textW - pad * 2, height - fontSize - pad * 2, textW + pad * 2, fontSize + pad * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(stamp, width - textW - pad, height - pad - 2);
+
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+            const base64 = dataUrl.split(',')[1];
+            resolve({
+              name: `img_${Date.now()}_${Math.floor(Math.random() * 1000)}.jpg`,
+              type: 'image/jpeg',
+              dataUrl,
+              base64
+            });
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderPreviews() {
+      const grid = document.getElementById('preview-grid');
+      grid.innerHTML = '';
+      selectedPhotos.forEach((p, idx) => {
+        const div = document.createElement('div');
+        div.className = 'preview-item';
+        div.innerHTML = `
+          <img src="${p.dataUrl}" alt="preview" />
+          <button type="button" class="remove-photo" onclick="removePhoto(${idx})">×</button>
+        `;
+        grid.appendChild(div);
+      });
+    }
+
+    function removePhoto(idx) {
+      selectedPhotos.splice(idx, 1);
+      renderPreviews();
+    }
+
+    async function handleSubmit(event) {
+      event.preventDefault();
+      const btn = document.getElementById('submit-btn');
+      const jobType = document.getElementById('job-type').value;
+      const zone = document.getElementById('zone').value;
+      const detail = document.getElementById('detail').value.trim();
+
+      if (!jobType || !zone || !detail) {
+        showToast('กรุณากรอกข้อมูลที่มี * ให้ครบ', 'err');
         return;
       }
 
-      list.innerHTML = res.items.map(it => {
-        const isFraud = it.jobType === 'แจ้งทุจริต';
-        const statusCls = it.status === 'เสร็จเรียบร้อย' ? 'done' : 'wait';
-        return `
-          <div class="item">
-            <div class="item-top">
-              <strong>${it.jobType}</strong>
-              <span class="badge ${isFraud ? 'fraud' : statusCls}">${isFraud ? 'แจ้งทุจริต' : it.status}</span>
-            </div>
-            <div style="color:var(--muted); margin-bottom:4px;">
-              ${it.date} • ${it.name} (${it.dept})
-            </div>
-            <div>โซน: ${it.zone}${it.location ? ' | จุด: ' + it.location : ''}</div>
-            <div style="margin:4px 0;">${it.detail}</div>
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
-              <span style="color:var(--muted);">ค่าใช้จ่าย: ฿${Number(it.cost || 0).toLocaleString('th-TH')}</span>
-              ${it.photoUrl ? `<a href="${it.photoUrl}" target="_blank">ดูรูปภาพ</a>` : ''}
-            </div>
-          </div>`;
-      }).join('');
-    } catch (err) {
-      list.innerHTML = `<div class="card center">เกิดข้อผิดพลาด: ${err.message}</div>`;
-    }
-  }
+      btn.disabled = true;
+      btn.textContent = 'กำลังบันทึกรายงาน...';
 
-  window.onload = initApp;
-</script>
+      try {
+        const res = await callGas({
+          action: 'submitReport',
+          userId: lineProfile.userId,
+          jobType,
+          zone,
+          detail,
+          photos: selectedPhotos.map(p => ({
+            name: p.name,
+            type: p.type,
+            base64: p.base64
+          }))
+        });
+
+        if (!res.ok) throw new Error(res.message || 'บันทึกไม่สำเร็จ');
+
+        document.getElementById('report-form').reset();
+        selectedPhotos = [];
+        renderPreviews();
+        toggleFraudNotice();
+        showToast('บันทึกรายงานเรียบร้อยแล้ว!');
+      } catch (err) {
+        showToast(err.message || 'เกิดข้อผิดพลาดในการบันทึก', 'err');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'บันทึกรายงาน';
+      }
+    }
+
+    async function loadReports() {
+      const box = document.getElementById('reports-list');
+      box.innerHTML = '<div style="color:var(--muted);text-align:center;padding:16px;">กำลังโหลดประวัติ...</div>';
+      try {
+        const res = await callGas({
+          action: 'getReports',
+          userId: lineProfile.userId
+        });
+        const items = res.reports || [];
+        if (!items.length) {
+          box.innerHTML = '<div style="color:var(--muted);text-align:center;padding:16px;">ยังไม่มีรายงาน</div>';
+          return;
+        }
+        box.innerHTML = '';
+        items.forEach(r => {
+          const div = document.createElement('div');
+          div.className = 'report-item';
+
+          const linksHtml = (r.photoUrls || [])
+            .map((url, i) => `<a href="${url}" target="_blank" rel="noopener">รูปที่ ${i + 1}</a>`)
+            .join('');
+
+          div.innerHTML = `
+            <div class="report-top">
+              <div class="report-type">${escapeHtml(r.jobType || '-')}</div>
+              <div class="report-date">${escapeHtml(r.timestamp || '')}</div>
+            </div>
+            <div class="report-meta">ผู้ส่ง: ${escapeHtml(r.name || '-')} (${escapeHtml(r.dept || '-')}) · โซน: ${escapeHtml(r.zone || '-')}</div>
+            <div class="report-detail">${escapeHtml(r.detail || '')}</div>
+            ${linksHtml ? `<div class="photo-links">${linksHtml}</div>` : ''}
+          `;
+          box.appendChild(div);
+        });
+      } catch (err) {
+        box.innerHTML = `<div style="color:var(--danger);text-align:center;padding:16px;">${escapeHtml(err.message || 'โหลดข้อมูลไม่สำเร็จ')}</div>`;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    initApp();
+  </script>
 </body>
 </html>
