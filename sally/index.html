@@ -13,12 +13,12 @@
       --border: #262e3d;
       --text: #f3f6fc;
       --muted: #93a1b8;
-      --accent: #38bdf8;       /* Nectar: ฟ้า | Sally: #d4af37 (สลับอัตโนมัติจาก CONFIG) */
+      --accent: #38bdf8;
       --accent-dark: #0284c7;
       --accent-text: #04121d;
+      --accent-soft: rgba(56, 189, 248, 0.08);
       --success: #22c55e;
       --danger: #ef4444;
-      --warning: #f59e0b;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -160,11 +160,16 @@
       padding: 12px;
       border-radius: 12px;
       border: 1px dashed var(--accent);
-      background: rgba(56, 189, 248, 0.06);
+      background: var(--accent-soft);
       color: var(--accent);
       font-weight: 600;
       cursor: pointer;
       text-align: center;
+    }
+    .watermark-hint {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--muted);
     }
     .preview-grid {
       display: grid;
@@ -417,6 +422,9 @@
           <label>แนบรูปภาพ (สูงสุด 5 รูป)</label>
           <input type="file" id="photo-input" accept="image/*" multiple class="hidden" onchange="handlePhotos(event)" />
           <label for="photo-input" class="upload-btn">ถ่ายรูป / เลือกรูปจากเครื่อง</label>
+          <div class="watermark-hint">
+            ระบบจะประทับลายน้ำชื่อร้าน วันเวลา ผู้รายงาน แผนก ประเภทงาน โซน และรายละเอียดงานให้อัตโนมัติตอนกดส่ง
+          </div>
           <div id="preview-grid" class="preview-grid"></div>
 
           <button type="submit" id="submit-btn" class="btn btn-primary">บันทึกรายงาน</button>
@@ -435,7 +443,7 @@
     <!-- 4. หน้า Error -->
     <div id="error-view" class="card hidden" style="margin-top:28px;text-align:center;">
       <h2 style="margin-top:0;color:#ef4444;">เกิดข้อผิดพลาด</h2>
-      <p id="error-message" style="color:var(--muted);font-size:14px;"></p>
+      <p id="error-message" style="color:var(--muted);font-size:14px;word-break:break-word;"></p>
       <button type="button" class="btn btn-outline" onclick="location.reload()">ลองใหม่อีกครั้ง</button>
     </div>
 
@@ -458,7 +466,7 @@
 
     let lineProfile = null;
     let currentUser = null;
-    let selectedPhotos = []; // [{ name, type, base64 }]
+    let selectedPhotos = [];
 
     // ตั้งค่าสีธีมตามสาขา
     (function applyTheme() {
@@ -467,10 +475,12 @@
         root.style.setProperty('--accent', '#d4af37');
         root.style.setProperty('--accent-dark', '#a67c00');
         root.style.setProperty('--accent-text', '#1a1400');
+        root.style.setProperty('--accent-soft', 'rgba(212, 175, 55, 0.08)');
       } else {
         root.style.setProperty('--accent', '#38bdf8');
         root.style.setProperty('--accent-dark', '#0284c7');
         root.style.setProperty('--accent-text', '#04121d');
+        root.style.setProperty('--accent-soft', 'rgba(56, 189, 248, 0.08)');
       }
       document.title = `ระบบบันทึกการทำงาน - ${CONFIG.STORE_NAME}`;
       document.getElementById('store-badge').textContent = CONFIG.STORE_NAME;
@@ -489,7 +499,7 @@
       el.textContent = msg;
       el.className = `toast ${type}`;
       clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
     }
 
     function showError(msg) {
@@ -510,6 +520,19 @@
     // เริ่มต้น LIFF
     async function initApp() {
       try {
+        if (!CONFIG.LIFF_ID || CONFIG.LIFF_ID.includes('YOUR_LIFF_ID')) {
+          showError('ยังไม่ได้ใส่ค่า LIFF_ID ในส่วน CONFIG ของไฟล์ index.html');
+          return;
+        }
+        if (!CONFIG.GAS_URL || CONFIG.GAS_URL.includes('YOUR_APPS_SCRIPT')) {
+          showError('ยังไม่ได้ใส่ค่า GAS_URL (URL /exec ของ Apps Script) ในส่วน CONFIG ของไฟล์ index.html');
+          return;
+        }
+        if (typeof liff === 'undefined') {
+          showError('โหลด LINE LIFF SDK ไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่');
+          return;
+        }
+
         document.getElementById('loading-text').textContent = 'กำลังยืนยันตัวตนผ่าน LINE...';
         await liff.init({ liffId: CONFIG.LIFF_ID });
 
@@ -527,7 +550,7 @@
           displayName: lineProfile.displayName
         });
 
-        // ถ้ายังไม่มี User ID ในชีตรายชื่อพนักงาน -> แสดงหน้า LINE User ID ทันที
+        // ถ้ายังไม่มี LINE User ID ในชีตรายชื่อพนักงาน -> แสดงหน้า LINE User ID ทันที
         if (!data || !data.registered || !data.user) {
           showUnregisteredView(lineProfile);
           return;
@@ -546,7 +569,6 @@
         showView('main-view');
       } catch (err) {
         console.error(err);
-        // กรณีตรวจสอบ backend ไม่ได้แต่ได้ LINE Profile แล้ว ให้โชว์ error ชัดเจน
         showError(err.message || 'ไม่สามารถโหลดข้อมูลระบบได้');
       }
     }
@@ -608,7 +630,7 @@
       if (!isForm) loadReports();
     }
 
-   // ย่อขนาดรูปเมื่อเลือกไฟล์ (ยังไม่ประทับลายน้ำ จนกว่าจะกดส่งเพื่อให้ได้ข้อมูลครบ)
+    // ย่อขนาดรูปเมื่อเลือกไฟล์ (ประทับลายน้ำตอนกดส่ง เพื่อให้ได้ข้อมูลครบ)
     async function handlePhotos(event) {
       const files = Array.from(event.target.files || []);
       if (!files.length) return;
@@ -842,38 +864,6 @@
           zone,
           detail,
           photos: stampedPhotos
-        });
-
-        if (!res.ok) throw new Error(res.message || 'บันทึกไม่สำเร็จ');
-
-        document.getElementById('report-form').reset();
-        selectedPhotos = [];
-        renderPreviews();
-        toggleFraudNotice();
-        showToast('บันทึกรายงานเรียบร้อยแล้ว!');
-      } catch (err) {
-        showToast(err.message || 'เกิดข้อผิดพลาดในการบันทึก', 'err');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'บันทึกรายงาน';
-      }
-    }
-
-      btn.disabled = true;
-      btn.textContent = 'กำลังบันทึกรายงาน...';
-
-      try {
-        const res = await callGas({
-          action: 'submitReport',
-          userId: lineProfile.userId,
-          jobType,
-          zone,
-          detail,
-          photos: selectedPhotos.map(p => ({
-            name: p.name,
-            type: p.type,
-            base64: p.base64
-          }))
         });
 
         if (!res.ok) throw new Error(res.message || 'บันทึกไม่สำเร็จ');
