@@ -273,18 +273,93 @@
       text-align: center;
     }
 
-    /* History list */
+   /* History UI (2 วันล่าสุด) */
+    .history-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .history-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .history-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .refresh-pill {
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .filter-chips {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .chip-btn {
+      padding: 8px 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+    .chip-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .search-box {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+    .day-group-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 14px 2px 8px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+    }
     .report-item {
       background: var(--card-2);
       border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
       border-radius: 12px;
       padding: 12px;
-      margin-bottom: 10px;
+      margin-bottom: 9px;
+    }
+    .report-item.is-fraud {
+      border-left-color: #f59e0b;
+      background: rgba(245, 158, 11, 0.06);
     }
     .report-top {
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-start;
       gap: 8px;
       margin-bottom: 6px;
     }
@@ -292,35 +367,63 @@
       font-size: 13px;
       font-weight: 700;
       color: var(--accent);
+      line-height: 1.35;
     }
-    .report-date {
-      font-size: 11px;
-      color: var(--muted);
+    .report-item.is-fraud .report-type {
+      color: #fbbf24;
+    }
+    .report-time {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 999px;
       white-space: nowrap;
+    }
+    .report-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 7px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .meta-tag {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 1px 8px;
+      border-radius: 6px;
     }
     .report-detail {
       font-size: 14px;
-      margin: 6px 0;
+      color: var(--text);
       white-space: pre-wrap;
       word-break: break-word;
-    }
-    .report-meta {
-      font-size: 12px;
-      color: var(--muted);
+      line-height: 1.45;
     }
     .photo-links {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      margin-top: 8px;
+      margin-top: 9px;
     }
     .photo-links a {
       font-size: 12px;
+      font-weight: 600;
       color: var(--accent);
+      background: var(--accent-soft);
       text-decoration: none;
-      border: 1px solid var(--border);
-      padding: 3px 9px;
-      border-radius: 8px;
+      border: 1px solid var(--accent);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .empty-state {
+      color: var(--muted);
+      text-align: center;
+      padding: 24px 12px;
+      font-size: 14px;
     }
 
     /* Alert / Toast */
@@ -431,14 +534,26 @@
         </form>
       </div>
 
-      <!-- แท็บประวัติรายงาน -->
+     <!-- แท็บประวัติรายงาน (แสดงเฉพาะ 2 วันล่าสุด) -->
       <div id="history-view" class="card hidden">
-        <button type="button" class="btn btn-outline" style="margin-top:0;margin-bottom:12px;" onclick="loadReports()">
-          รีเฟรชรายการล่าสุด
-        </button>
-        <div id="reports-list">กำลังโหลดประวัติ...</div>
+        <div class="history-toolbar">
+          <div>
+            <div class="history-title">ประวัติรายงาน 2 วันล่าสุด</div>
+            <div class="history-sub">แสดงเฉพาะวันนี้และเมื่อวาน</div>
+          </div>
+          <button type="button" class="refresh-pill" onclick="loadReports()">รีเฟรช</button>
+        </div>
+
+        <div class="filter-chips">
+          <button type="button" id="chip-all" class="chip-btn active" onclick="setHistoryFilter('all')">ทั้งหมด (0)</button>
+          <button type="button" id="chip-today" class="chip-btn" onclick="setHistoryFilter('today')">วันนี้ (0)</button>
+          <button type="button" id="chip-yesterday" class="chip-btn" onclick="setHistoryFilter('yesterday')">เมื่อวาน (0)</button>
+        </div>
+
+        <input type="text" id="history-search" class="search-box" placeholder="ค้นหาชื่อ, โซน, ประเภทงาน หรือรายละเอียด..." oninput="renderReports()" />
+
+        <div id="reports-list"><div class="empty-state">กำลังโหลดประวัติ...</div></div>
       </div>
-    </div>
 
     <!-- 4. หน้า Error -->
     <div id="error-view" class="card hidden" style="margin-top:28px;text-align:center;">
@@ -881,42 +996,110 @@
       }
     }
 
+let allReports = [];
+    let historyMeta = { todayKey: '', yesterdayKey: '' };
+    let historyFilter = 'all';
+
+    function setHistoryFilter(mode) {
+      historyFilter = mode;
+      ['all', 'today', 'yesterday'].forEach(k => {
+        document.getElementById(`chip-${k}`).classList.toggle('active', k === mode);
+      });
+      renderReports();
+    }
+
     async function loadReports() {
       const box = document.getElementById('reports-list');
-      box.innerHTML = '<div style="color:var(--muted);text-align:center;padding:16px;">กำลังโหลดประวัติ...</div>';
+      box.innerHTML = '<div class="empty-state">กำลังโหลดประวัติ...</div>';
       try {
         const res = await callGas({
           action: 'getReports',
           userId: lineProfile.userId
         });
-        const items = res.reports || [];
-        if (!items.length) {
-          box.innerHTML = '<div style="color:var(--muted);text-align:center;padding:16px;">ยังไม่มีรายงาน</div>';
-          return;
+        allReports = res.reports || [];
+        historyMeta = {
+          todayKey: res.todayKey || '',
+          yesterdayKey: res.yesterdayKey || ''
+        };
+
+        const todayCount = allReports.filter(r => r.dateKey === historyMeta.todayKey).length;
+        const yesterdayCount = allReports.filter(r => r.dateKey === historyMeta.yesterdayKey).length;
+
+        document.getElementById('chip-all').textContent = `ทั้งหมด (${allReports.length})`;
+        document.getElementById('chip-today').textContent = `วันนี้ (${todayCount})`;
+        document.getElementById('chip-yesterday').textContent = `เมื่อวาน (${yesterdayCount})`;
+
+        renderReports();
+      } catch (err) {
+        box.innerHTML = `<div class="empty-state" style="color:var(--danger);">${escapeHtml(err.message || 'โหลดข้อมูลไม่สำเร็จ')}</div>`;
+      }
+    }
+
+    function renderReports() {
+      const box = document.getElementById('reports-list');
+      const kw = (document.getElementById('history-search').value || '').trim().toLowerCase();
+
+      const filtered = allReports.filter(r => {
+        if (historyFilter === 'today' && r.dateKey !== historyMeta.todayKey) return false;
+        if (historyFilter === 'yesterday' && r.dateKey !== historyMeta.yesterdayKey) return false;
+        if (kw) {
+          const hay = `${r.name} ${r.dept} ${r.zone} ${r.jobType} ${r.detail}`.toLowerCase();
+          if (!hay.includes(kw)) return false;
         }
-        box.innerHTML = '';
+        return true;
+      });
+
+      if (!filtered.length) {
+        box.innerHTML = '<div class="empty-state">ไม่พบรายงานในช่วง 2 วันล่าสุด</div>';
+        return;
+      }
+
+      // จัดกลุ่มตามวัน (วันนี้ / เมื่อวาน)
+      const groups = {};
+      filtered.forEach(r => {
+        const key = r.dateKey || 'other';
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(r);
+      });
+
+      box.innerHTML = '';
+      Object.keys(groups).sort().reverse().forEach(key => {
+        const items = groups[key];
+        const headingText = key === historyMeta.todayKey
+          ? `วันนี้ · ${items[0].dateLabel || ''}`
+          : key === historyMeta.yesterdayKey
+            ? `เมื่อวาน · ${items[0].dateLabel || ''}`
+            : (items[0].dateLabel || 'รายงาน');
+
+        const header = document.createElement('div');
+        header.className = 'day-group-label';
+        header.innerHTML = `<span>${escapeHtml(headingText)}</span><span>${items.length} รายการ</span>`;
+        box.appendChild(header);
+
         items.forEach(r => {
+          const isFraud = (r.jobType || '').includes('แจ้งทุจริต');
           const div = document.createElement('div');
-          div.className = 'report-item';
+          div.className = `report-item${isFraud ? ' is-fraud' : ''}`;
 
           const linksHtml = (r.photoUrls || [])
-            .map((url, i) => `<a href="${url}" target="_blank" rel="noopener">รูปที่ ${i + 1}</a>`)
+            .map((url, i) => `<a href="${url}" target="_blank" rel="noopener">ดูรูปที่ ${i + 1}</a>`)
             .join('');
 
           div.innerHTML = `
             <div class="report-top">
               <div class="report-type">${escapeHtml(r.jobType || '-')}</div>
-              <div class="report-date">${escapeHtml(r.timestamp || '')}</div>
+              <div class="report-time">${escapeHtml(r.time || r.timestamp || '')} น.</div>
             </div>
-            <div class="report-meta">ผู้ส่ง: ${escapeHtml(r.name || '-')} (${escapeHtml(r.dept || '-')}) · โซน: ${escapeHtml(r.zone || '-')}</div>
+            <div class="report-meta">
+              <span class="meta-tag">${escapeHtml(r.name || '-')} (${escapeHtml(r.dept || '-')})</span>
+              <span class="meta-tag">โซน: ${escapeHtml(r.zone || '-')}</span>
+            </div>
             <div class="report-detail">${escapeHtml(r.detail || '')}</div>
             ${linksHtml ? `<div class="photo-links">${linksHtml}</div>` : ''}
           `;
           box.appendChild(div);
         });
-      } catch (err) {
-        box.innerHTML = `<div style="color:var(--danger);text-align:center;padding:16px;">${escapeHtml(err.message || 'โหลดข้อมูลไม่สำเร็จ')}</div>`;
-      }
+      });
     }
 
     function escapeHtml(str) {
