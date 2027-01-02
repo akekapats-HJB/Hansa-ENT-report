@@ -962,7 +962,49 @@
       selectedPhotos.splice(idx, 1);
       renderPreviews();
     }
+// ส่งข้อความยืนยันเข้าแชต LINE OA อัตโนมัติ (ฟรี ไม่กินโควตา)
+    async function sendLineConfirmMessage(info) {
+      try {
+        if (!liff.isInClient()) return; // ทำงานเฉพาะตอนเปิดผ่านแอป LINE เท่านั้น
 
+        const isFraud = (info.jobType || '').includes('แจ้งทุจริต');
+        const nowStr = new Date().toLocaleString('th-TH', {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+
+        let msgText = '';
+        if (isFraud) {
+          // ป้องกันข้อมูลลับโชว์ในหน้าแชตมือถือพนักงาน
+          msgText =
+            `✅ บันทึกรายงานสำเร็จ (${CONFIG.STORE_NAME})\n` +
+            `📅 ${nowStr} น.\n` +
+            `👤 ผู้รายงาน: ${info.reporterName} (${info.dept})\n` +
+            `🔒 หัวข้อ: แจ้งทุจริต (ข้อมูลถูกส่งเป็นความลับถึงผู้บริหารแล้ว)`;
+        } else {
+          const shortDetail = info.detail.length > 300
+            ? info.detail.slice(0, 300) + '...'
+            : info.detail;
+
+          msgText =
+            `✅ บันทึกรายงานสำเร็จ (${CONFIG.STORE_NAME})\n` +
+            `📅 ${nowStr} น.\n` +
+            `👤 ผู้รายงาน: ${info.reporterName} (${info.dept})\n` +
+            `🏷️ งาน: ${info.jobType}\n` +
+            `📍 โซน: ${info.zone}\n` +
+            `📝 รายละเอียด: ${shortDetail}\n` +
+            `🖼️ รูปภาพแนบ: ${info.photoCount} รูป`;
+        }
+
+        await liff.sendMessages([{ type: 'text', text: msgText }]);
+      } catch (err) {
+        // หากพนักงานยังไม่กดอนุญาตสิทธิ์แชต ไม่ให้กระทบการบันทึกลงชีต
+        console.warn('ส่งข้อความยืนยันใน LINE ไม่สำเร็จ:', err);
+      }
+    }
     async function handleSubmit(event) {
       event.preventDefault();
       const btn = document.getElementById('submit-btn');
@@ -1005,7 +1047,14 @@
         });
 
         if (!res.ok) throw new Error(res.message || 'บันทึกไม่สำเร็จ');
-
+await sendLineConfirmMessage({
+          reporterName,
+          dept: currentUser.dept || '-',
+          jobType,
+          zone,
+          detail,
+          photoCount: stampedPhotos.length
+        });
         document.getElementById('report-form').reset();
         selectedPhotos = [];
         renderPreviews();
